@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>잠봉 파지 리예뜨 — 모던 버전</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fg: #111111;
+    --fg-soft: #555555;
+    --fg-faint: #999999;
+    --bg: #ffffff;
+    --line: #e2e2e2;
+    --line-strong: #111111;
+    --accent: #e8590c;
+    --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--mono);
+    background: var(--bg);
+    color: var(--fg);
+    line-height: 1.7;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 0 24px; }
+
+  /* progress */
+  .progress-bar {
+    position: fixed; top: 0; left: 0;
+    height: 2px; background: var(--accent);
+    width: 0%; transition: width 0.3s ease; z-index: 100;
+  }
+
+  /* header */
+  header { padding: 64px 0 0; }
+  .repo-line {
+    font-size: 12px; color: var(--fg-soft);
+    margin-bottom: 24px; word-break: break-all;
+  }
+  .repo-line .accent { color: var(--accent); }
+  h1 {
+    font-size: 26px; font-weight: 700;
+    letter-spacing: -0.01em; line-height: 1.3;
+    margin-bottom: 6px;
+  }
+  h1::before { content: "# "; color: var(--fg-faint); }
+  .subtitle {
+    font-size: 13px; font-weight: 400; color: var(--fg-soft);
+    margin-bottom: 24px;
+  }
+  .subtitle::before { content: "> "; color: var(--accent); }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .badge {
+    font-size: 11px; border: 1px solid var(--line);
+    padding: 3px 9px; color: var(--fg-soft);
+    display: inline-flex; gap: 6px;
+  }
+  .badge b { color: var(--fg); font-weight: 500; }
+
+  /* horizontal rule */
+  hr {
+    border: none; border-top: 1px solid var(--line);
+    margin: 40px 0;
+  }
+  hr.thick { border-top: 1px solid var(--line-strong); }
+
+  /* section heading */
+  h2 {
+    font-size: 13px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    margin-bottom: 20px;
+  }
+  h2::before { content: "## "; color: var(--fg-faint); font-weight: 400; }
+
+  /* servings */
+  .servings {
+    border: 1px solid var(--line-strong);
+    padding: 18px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap;
+  }
+  .servings-label { font-size: 13px; }
+  .servings-label span { color: var(--fg-faint); }
+  .stepper { display: flex; align-items: center; gap: 0; }
+  .stepper button {
+    width: 34px; height: 34px;
+    border: 1px solid var(--line-strong);
+    background: var(--bg); color: var(--fg);
+    font-family: var(--mono); font-size: 16px; font-weight: 500;
+    cursor: pointer; transition: all 0.12s; line-height: 1;
+  }
+  .stepper button:first-child { border-right: none; }
+  .stepper button:last-child { border-left: none; }
+  .stepper button:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .stepper button:disabled { opacity: 0.25; cursor: not-allowed; background: var(--bg); border-color: var(--line-strong); color: var(--fg); }
+  .stepper .val {
+    min-width: 84px; height: 34px;
+    border-top: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line-strong);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 500;
+  }
+  .gram-note {
+    width: 100%; font-size: 12px; color: var(--fg-soft);
+    padding-top: 4px; border-top: 1px dashed var(--line); margin-top: 4px;
+  }
+  .gram-note b { color: var(--accent); font-weight: 500; }
+
+  /* ingredients table */
+  .ing-list { list-style: none; }
+  .ing-list li {
+    display: flex; align-items: baseline; gap: 12px;
+    padding: 9px 2px; border-bottom: 1px dashed var(--line);
+  }
+  .ing-list li:last-child { border-bottom: none; }
+  .ing-check { color: var(--fg-faint); }
+  .ing-name { flex: 1; }
+  .ing-list li.optional .ing-name { color: var(--fg-soft); }
+  .opt-tag { font-size: 10px; color: var(--accent); border: 1px solid var(--line); padding: 0 6px; margin-left: 6px; }
+  .ing-amt { font-weight: 500; white-space: nowrap; transition: color 0.25s; }
+  .ing-amt.flash { color: var(--accent); }
+
+  /* steps */
+  .step {
+    display: flex; gap: 16px; padding: 18px 0;
+    border-bottom: 1px solid var(--line); transition: opacity 0.25s;
+  }
+  .step:last-child { border-bottom: none; }
+  .step.done { opacity: 0.4; }
+  .step-check {
+    flex: 0 0 auto; width: 26px; height: 26px;
+    border: 1px solid var(--line-strong);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 12px; font-weight: 500;
+    background: var(--bg); transition: all 0.15s; user-select: none;
+  }
+  .step-check:hover { border-color: var(--accent); color: var(--accent); }
+  .step.done .step-check { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .step.done .step-check::after { content: "x"; }
+  .step.done .step-check .n { display: none; }
+  .step-body { flex: 1; }
+  .step-head { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; flex-wrap: wrap; }
+  .step-title { font-size: 14px; font-weight: 700; }
+  .step.done .step-title { text-decoration: line-through; }
+  .step-text { color: var(--fg-soft); font-weight: 400; }
+  .step-text b { color: var(--accent); font-weight: 500; }
+
+  /* timer */
+  .timer {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 11px; border: 1px solid var(--line-strong);
+    padding: 3px 9px; cursor: pointer; transition: all 0.12s;
+    user-select: none; background: var(--bg);
+  }
+  .timer:hover { border-color: var(--accent); color: var(--accent); }
+  .timer.running { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .timer.done-blink { animation: blink 0.5s steps(1) 6; }
+  @keyframes blink { 50% { background: var(--accent); color: #fff; border-color: var(--accent); } }
+  .timer .dot { width: 5px; height: 5px; background: var(--accent); }
+  .timer.running .dot { background: var(--bg); animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: 0.2; } }
+
+  /* notes */
+  .notes { list-style: none; }
+  .notes li {
+    padding: 10px 0 10px 22px; position: relative;
+    color: var(--fg-soft); border-bottom: 1px dashed var(--line);
+  }
+  .notes li:last-child { border-bottom: none; }
+  .notes li::before { content: "*"; position: absolute; left: 4px; color: var(--accent); }
+  .notes li b { color: var(--fg); font-weight: 700; }
+
+  /* footer */
+  footer { padding: 48px 0 64px; }
+  .footer-line { font-size: 12px; color: var(--fg-soft); }
+  .footer-line .accent { color: var(--accent); }
+  .reset-btn {
+    margin-top: 20px; background: var(--bg);
+    border: 1px solid var(--line-strong);
+    padding: 8px 18px; font-family: var(--mono);
+    font-size: 11px; color: var(--fg); cursor: pointer;
+    transition: all 0.12s; text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .reset-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  @media (max-width: 540px) {
+    .servings { flex-direction: column; align-items: stretch; }
+    .stepper { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<div class="progress-bar" id="progressBar"></div>
+
+<div class="wrap">
+  <header>
+    <div class="repo-line">baconrealism / recipes / <span class="accent">jambon-rillettes.md</span></div>
+    <h1>잠봉 파지 리예뜨</h1>
+    <div class="subtitle">가열 없이 손으로 찢은 잠봉 파지로 만드는 모던 쇼트컷 리예뜨</div>
+    <div class="badges">
+      <span class="badge">기준 <b id="metaServ">8인분</b></span>
+      <span class="badge">잠봉 파지 <b id="metaMeat">500g</b></span>
+      <span class="badge">숙성 <b>2h+</b></span>
+      <span class="badge">난이도 <b>easy</b></span>
+    </div>
+  </header>
+
+  <hr class="thick">
+
+  <h2>Servings</h2>
+  <div class="servings">
+    <div class="servings-label">몇 인분으로 만들까요? <span>// base 8</span></div>
+    <div class="stepper">
+      <button id="minus" aria-label="줄이기">−</button>
+      <div class="val"><span id="servCount">8</span>인분</div>
+      <button id="plus" aria-label="늘리기">+</button>
+    </div>
+    <div class="gram-note">잠봉 파지 기준 → <b id="meatScale">500g</b> · 인분을 바꾸면 모든 재료가 비율대로 환산됩니다</div>
+  </div>
+
+  <hr>
+
+  <h2>Ingredients</h2>
+  <ul class="ing-list" id="ingList"></ul>
+
+  <hr>
+
+  <h2>Method</h2>
+  <div id="stepList"></div>
+
+  <hr>
+
+  <h2>Notes</h2>
+  <ul class="notes">
+    <li><b>핵심 비율</b> — 잠봉 500g : 지방(버터+라드) 150g = 약 3.3 : 1. 클래식 리예뜨보다 지방을 가볍게 잡았다. 버터를 라드보다 많이(90:60) 써서 무거운 풍미를 누른다. 부족하면 마지막에 1큰술씩만 추가.</li>
+    <li><b>느끼함 컨트롤</b> — 레몬즙·비네거·머스타드의 산미가 입에서 지방을 정리해준다. 한 입 먹고 느끼하면 소금이 아니라 레몬즙을 ½큰술씩 더한다.</li>
+    <li><b>치즈는 절반 이하로</b> — 고기 무게의 4%(20g). 잠봉이 이미 염지된 햄이라 짠맛 보강이 아니라 감칠맛·바디감 용도다. 염도 강한 로트면 더 줄인다.</li>
+    <li><b>샬롯 절임</b> — 모던 산미를 한 단계 올린다. 생략하면 생샬롯 30g으로 대체하되 더 알싸해진다.</li>
+    <li><b>보존</b> — 가열 살균 공정이 없는 생햄 베이스. 판매·납품용이라면 자가품질기준상 보관기한을 짧게(냉장 3~5일) 잡고 표기 권장. 표면을 정제 버터/라드로 덮으면 보관성이 올라간다.</li>
+    <li><b>파지팩 연계</b> — 100g/250g 소분 단위로 풀어내기 좋은 분량이다.</li>
+  </ul>
+
+  <hr class="thick">
+
+  <footer>
+    <div class="footer-line"><span class="accent">baconrealism</span> — 고기 · 소금 · 향신료. 그 외엔 넣지 않습니다.</div>
+    <button class="reset-btn" id="resetBtn">reset progress</button>
+  </footer>
+</div>
+
+<script>
+const BASE_SERVINGS = 8;
+const BASE_MEAT = 500;
+
+const ingredients = [
+  { name: "잠봉 파지 (결대로 손으로 찢은 것)", amount: 500, unit: "g" },
+  { name: "무염 버터 (상온, 포마드 상태)", amount: 90, unit: "g" },
+  { name: "라드 (자가 정제 또는 시판, 상온)", amount: 60, unit: "g" },
+  { name: "그라나 파다노, 곱게 간 것", amount: 20, unit: "g" },
+  { name: "디종 머스타드", amount: 2, unit: "큰술" },
+  { name: "홀그레인 머스타드", amount: 1, unit: "큰술", optional: true },
+  { name: "샬롯, 곱게 다진 것", amount: 60, unit: "g" },
+  { name: "화이트와인 비네거 (샬롯 절임용)", amount: 2, unit: "큰술" },
+  { name: "코르니숑(작은 오이피클), 곱게 다진 것", amount: 35, unit: "g" },
+  { name: "통후추, 갓 간 것", amount: 1, unit: "작은술" },
+  { name: "넛맥 가루", amount: 2, unit: "꼬집", fixed: true },
+  { name: "레몬즙", amount: 2, unit: "큰술" },
+  { name: "레몬 제스트", amount: 1, unit: "작은술" },
+  { name: "소금 (마지막 간 보정용, 필요시에만)", amount: 0.5, unit: "작은술", optional: true },
+];
+
+const steps = [
+  { title: "샬롯 절이기", text: "다진 <b>샬롯</b>을 작은 볼에 담고 <b>화이트와인 비네거</b>를 부어 10~15분 절인다. 이 단계가 모던 버전의 핵심 — 생샬롯의 알싸함을 재우면서 산미를 입혀준다. 절이는 동안 다음 단계를 진행한다.", timer: 720 },
+  { title: "잠봉 찢기", text: "<b>잠봉</b>을 결을 따라 손으로 가늘게 찢는다. 칼로 자르지 말고 손으로 결을 살려야 리예뜨 특유의 거친 식감(coarse)이 난다. 두꺼운 덩어리는 더 잘게 풀어준다." },
+  { title: "지방 부드럽게 만들기", text: "상온 <b>버터</b>와 <b>라드</b>를 한 볼에 담고 주걱이나 포크로 으깨듯 섞어 매끈한 포마드 상태로 만든다. 버터를 더 많이 쓴 이유는 라드의 무거운 풍미를 누르고 느끼함을 줄이기 위해서다." },
+  { title: "지방에 향미 입히기", text: "부드러워진 지방에 <b>디종·홀그레인 머스타드</b>, <b>통후추</b>, <b>넛맥</b>, <b>레몬즙·제스트</b>를 넣고 골고루 섞는다. 절인 샬롯을 먼저 설핏 건져 같이 넣는다(절임물은 한 술 정도만 남겨 농도 보며 추가)." },
+  { title: "잠봉과 합치기", text: "찢어둔 잠봉을 지방 혼합물에 넣고 으깨듯이 눌러가며 섞는다. 일부는 페이스트처럼, 일부는 결이 살아있게 — 부분적으로 으깨는 게 포인트. 푸드프로세서를 쓴다면 2~3번만 짧게 펄스해 완전히 갈리지 않게 한다." },
+  { title: "치즈·코르니숑 넣고 농도 보기", text: "<b>그라나 파다노</b>와 <b>코르니숑</b>을 넣고 가볍게 섞는다. 치즈는 감칠맛·바디 보강용이라 적게, 코르니숑은 산미와 아삭한 식감을 더한다. 되직하면 상온 버터를 1큰술씩 추가해 촉촉하게 맞춘다." },
+  { title: "간 보정 (가장 중요)", text: "여기서 반드시 맛을 본다. 잠봉 염도 때문에 대개 추가 <b>소금</b>이 필요 없다. 싱겁다고 느낄 때만 아주 소량씩 넣는다. 반대로 느끼하면 소금이 아니라 <b>레몬즙</b>을 ½큰술씩 더해 산미로 끝을 정리한다." },
+  { title: "숙성·휴지", text: "용기에 꾹꾹 눌러 담아 표면을 평평하게 하고, 랩을 표면에 밀착시켜 냉장고에서 최소 2시간, 가능하면 하룻밤 둔다. 머스타드와 산미가 잠봉·지방과 어우러지며 맛이 한층 깊어진다. 낼 때는 30분 전 상온에 꺼내 부드럽게 한다.", timer: 7200 },
+];
+
+let currentServings = BASE_SERVINGS;
+
+function fmtAmount(base, fixed) {
+  if (fixed) return base;
+  const scaled = base * (currentServings / BASE_SERVINGS);
+  const rounded = Math.round(scaled * 10) / 10;
+  return (rounded % 1 === 0) ? rounded.toString() : rounded.toFixed(1);
+}
+
+function renderIngredients(flash) {
+  const list = document.getElementById('ingList');
+  list.innerHTML = '';
+  ingredients.forEach(ing => {
+    const li = document.createElement('li');
+    if (ing.optional) li.classList.add('optional');
+    const optTag = ing.optional ? ' <span class="opt-tag">선택</span>' : '';
+    li.innerHTML =
+      '<span class="ing-check">-</span>' +
+      '<span class="ing-name">' + ing.name + optTag + '</span>' +
+      '<span class="ing-amt' + (flash ? ' flash' : '') + '">' + fmtAmount(ing.amount, ing.fixed) + ing.unit + '</span>';
+    list.appendChild(li);
+  });
+  if (flash) {
+    setTimeout(() => {
+      document.querySelectorAll('.ing-amt').forEach(e => e.classList.remove('flash'));
+    }, 250);
+  }
+  document.getElementById('metaServ').textContent = currentServings + '인분';
+  const meat = Math.round(BASE_MEAT * (currentServings / BASE_SERVINGS));
+  document.getElementById('metaMeat').textContent = meat + 'g';
+  document.getElementById('meatScale').textContent = meat + 'g';
+  document.getElementById('servCount').textContent = currentServings;
+}
+
+document.getElementById('plus').addEventListener('click', () => {
+  if (currentServings < 40) { currentServings += 2; renderIngredients(true); updateStepperBtns(); }
+});
+document.getElementById('minus').addEventListener('click', () => {
+  if (currentServings > 2) { currentServings -= 2; renderIngredients(true); updateStepperBtns(); }
+});
+function updateStepperBtns() {
+  document.getElementById('minus').disabled = currentServings <= 2;
+  document.getElementById('plus').disabled = currentServings >= 40;
+}
+
+function fmtClock(s) {
+  const m = Math.floor(s / 60), sec = s % 60;
+  return m + ':' + sec.toString().padStart(2,'0');
+}
+function renderSteps() {
+  const list = document.getElementById('stepList');
+  list.innerHTML = '';
+  steps.forEach((st, i) => {
+    const div = document.createElement('div');
+    div.className = 'step';
+    const timerHtml = st.timer ? '<span class="timer" data-secs="' + st.timer + '"><span class="dot"></span><span class="t-label">' + fmtClock(st.timer) + '</span></span>' : '';
+    div.innerHTML =
+      '<div class="step-check"><span class="n">' + (i+1) + '</span></div>' +
+      '<div class="step-body">' +
+        '<div class="step-head"><span class="step-title">' + st.title + '</span>' + timerHtml + '</div>' +
+        '<div class="step-text">' + st.text + '</div>' +
+      '</div>';
+    list.appendChild(div);
+  });
+  attachStepHandlers();
+}
+
+function attachStepHandlers() {
+  document.querySelectorAll('.step-check').forEach(chk => {
+    chk.addEventListener('click', () => {
+      chk.closest('.step').classList.toggle('done');
+      updateProgress();
+    });
+  });
+  document.querySelectorAll('.timer').forEach(t => {
+    t.addEventListener('click', (e) => { e.stopPropagation(); toggleTimer(t); });
+  });
+}
+function updateProgress() {
+  const total = steps.length;
+  const done = document.querySelectorAll('.step.done').length;
+  document.getElementById('progressBar').style.width = (done/total*100) + '%';
+}
+
+const activeTimers = new Map();
+function toggleTimer(el) {
+  if (activeTimers.has(el)) {
+    clearInterval(activeTimers.get(el).id);
+    activeTimers.delete(el);
+    el.classList.remove('running');
+    el.querySelector('.t-label').textContent = fmtClock(parseInt(el.dataset.secs));
+    return;
+  }
+  let remaining = parseInt(el.dataset.secs);
+  el.classList.add('running');
+  el.classList.remove('done-blink');
+  const label = el.querySelector('.t-label');
+  label.textContent = fmtClock(remaining);
+  const id = setInterval(() => {
+    remaining--;
+    if (remaining <= 0) {
+      clearInterval(id);
+      activeTimers.delete(el);
+      el.classList.remove('running');
+      el.classList.add('done-blink');
+      label.textContent = 'done!';
+      try {
+        const ctx = new (window.AudioContext||window.webkitAudioContext)();
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        o.frequency.value = 880; g.gain.value = 0.15;
+        o.start(); o.stop(ctx.currentTime + 0.25);
+      } catch(e){}
+      return;
+    }
+    label.textContent = fmtClock(remaining);
+  }, 1000);
+  activeTimers.set(el, { id });
+}
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  document.querySelectorAll('.step.done').forEach(s => s.classList.remove('done'));
+  activeTimers.forEach((v) => clearInterval(v.id));
+  activeTimers.clear();
+  document.querySelectorAll('.timer').forEach(t => {
+    t.classList.remove('running','done-blink');
+    t.querySelector('.t-label').textContent = fmtClock(parseInt(t.dataset.secs));
+  });
+  updateProgress();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+renderIngredients(false);
+renderSteps();
+updateStepperBtns();
+updateProgress();
+</script>
+</body>
+</html>
